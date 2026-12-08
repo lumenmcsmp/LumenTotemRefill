@@ -45,7 +45,7 @@ public final class LumenTotemRefill implements ModInitializer {
             if (Config.INSTANCE.notify) {
                 int left = 0;
                 for (TotemSource s : SOURCES) left += s.count(player);
-                player.sendSystemMessage(Component.literal("Totem refilled (" + left + " left)"), true);
+                player.sendSystemMessage(Component.literal(Lang.tr(player.clientInformation().language(), "lumentotemrefill.refilled", left)), true);
             }
             return true;
         }

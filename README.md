@@ -9,7 +9,7 @@ A Totem of Undying saves you, and the next one is already in your offhand. When 
 
 - **Server-side only.** Vanilla clients work; players do not install anything.
 - Looks in loose totems first, then in shulker boxes in your inventory and hotbar (the box keeps everything else). `looseFirst` flips the order.
-- Shows "Totem refilled (N left)" above the hotbar (`notify`).
+- Shows "Totem refilled (N left)" above the hotbar (`notify`), in English or Spanish depending on the language of the player's game (any `es_*` is Spanish).
 - Never replaces something already in your offhand.
 - Other mods can add a place to look (a backpack, for example) with `LumenTotemRefill.register(TotemSource)`.
 
