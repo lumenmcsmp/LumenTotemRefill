@@ -21,14 +21,9 @@ public final class Config {
     public boolean looseFirst = true;
 
     private static Config load() {
-        Config c = null;
-        try {
-            if (Files.exists(PATH)) c = GSON.fromJson(Files.readString(PATH), Config.class);
-        } catch (Exception e) {
-            System.err.println("[LumenTotemRefill] bad config, using defaults: " + e);
-        }
-        if (c == null) c = new Config();
-        c.save();
+        boolean[] broken = {false};
+        Config c = ConfigReader.read(PATH, broken);
+        if (!broken[0]) c.save();
         return c;
     }
 

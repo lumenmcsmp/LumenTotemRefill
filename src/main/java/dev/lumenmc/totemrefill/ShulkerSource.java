@@ -33,8 +33,10 @@ public final class ShulkerSource implements TotemSource {
 
     /** A working copy of the box's 27 slots. */
     static NonNullList<ItemStack> contents(ItemStack box) {
-        NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
-        box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+        ItemContainerContents c = box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        // at least 27, but never fewer slots than the component holds: writing back a shorter list would delete the extra items
+        NonNullList<ItemStack> items = NonNullList.withSize(Math.max(27, c.size()), ItemStack.EMPTY);
+        c.copyInto(items);
         return items;
     }
 

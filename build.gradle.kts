@@ -61,7 +61,7 @@ tasks.register("prepareServerTest") {
         d.mkdirs()
         File(d, "eula.txt").writeText("eula=true\n")
         File(d, "server.properties").writeText(
-            "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nview-distance=4\n" +
+            "online-mode=false\nserver-port=${project.findProperty("serverTestPort") ?: "25838"}\nlevel-type=minecraft\\:flat\nspawn-protection=0\nview-distance=4\n" +
             "simulation-distance=4\nspawn-monsters=false\nspawn-animals=false\ngenerate-structures=false\n" +
             "level-name=world\nmax-tick-time=-1\n")
         File(d, "world").deleteRecursively()

@@ -53,8 +53,9 @@ public class ServerTest implements ModInitializer {
     }
 
     private static int inBox(ItemStack box, net.minecraft.world.item.Item item) {
-        net.minecraft.core.NonNullList<ItemStack> items = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
-        box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+        ItemContainerContents c = box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        net.minecraft.core.NonNullList<ItemStack> items = net.minecraft.core.NonNullList.withSize(Math.max(27, c.size()), ItemStack.EMPTY);
+        c.copyInto(items);
         int n = 0;
         for (ItemStack s : items) if (s.is(item)) n += s.getCount();
         return n;
@@ -84,7 +85,7 @@ public class ServerTest implements ModInitializer {
         }
     }
 
-    private void run(MinecraftServer server) {
+    private void run(MinecraftServer server) throws Exception {
         ServerLevel level = server.overworld();
         ServerPlayer p = FakePlayer.get(level);
         Inventory inv = p.getInventory();
@@ -125,6 +126,62 @@ public class ServerTest implements ModInitializer {
         check(p.getItemInHand(InteractionHand.OFF_HAND).isEmpty(), "disabled: the offhand stays empty");
         check(totems(p) == 1, "disabled: the spare totem stays in the box, got " + totems(p));
         Config.INSTANCE.enabled = true;
+
+        // 4b) a broken config is not overwritten
+        java.nio.file.Path cfg = java.nio.file.Files.createTempFile("lumentotemrefill", ".json");
+        java.nio.file.Files.writeString(cfg, "{ \"enabled\": fals");
+        boolean[] broken = {false};
+        dev.lumenmc.totemrefill.ConfigReader.read(cfg, broken);
+        check(broken[0] && java.nio.file.Files.readString(cfg).equals("{ \"enabled\": fals"), "broken config is flagged so it is never overwritten");
+        java.nio.file.Files.delete(cfg);
+
+        // 4c) built-in order follows looseFirst without touching the other mods' sources
+        int[] order = {0, 0};
+        LumenTotemRefill.register(new dev.lumenmc.totemrefill.TotemSource() {
+            public ItemStack takeOne(ServerPlayer player) { return ItemStack.EMPTY; }
+            public int count(ServerPlayer player) { return 0; }
+        });
+        Config.INSTANCE.looseFirst = false;
+        p.setHealth(20f);
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        inv.setItem(10, new ItemStack(Items.TOTEM_OF_UNDYING));
+        inv.setItem(12, boxWith(new ItemStack(Items.TOTEM_OF_UNDYING)));
+        check(LumenTotemRefill.refill(p) && inv.getItem(10).is(Items.TOTEM_OF_UNDYING) && inBox(inv.getItem(12), Items.TOTEM_OF_UNDYING) == 0,
+                "looseFirst=false uses the shulker box first");
+        Config.INSTANCE.looseFirst = true;
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        inv.setItem(10, ItemStack.EMPTY);
+        inv.setItem(12, ItemStack.EMPTY);
+
+        // 4d) a source that throws neither stops the refill nor escapes; duplicates are ignored
+        dev.lumenmc.totemrefill.TotemSource boom = new dev.lumenmc.totemrefill.TotemSource() {
+            public ItemStack takeOne(ServerPlayer player) { throw new IllegalStateException("broken backpack"); }
+            public int count(ServerPlayer player) { throw new IllegalStateException("broken backpack"); }
+        };
+        LumenTotemRefill.register(boom);
+        LumenTotemRefill.register(boom);
+        inv.setItem(11, new ItemStack(Items.TOTEM_OF_UNDYING));
+        Config.INSTANCE.notify = true;
+        boolean ok = LumenTotemRefill.refill(p);
+        Config.INSTANCE.notify = false;
+        check(ok && p.getItemInHand(InteractionHand.OFF_HAND).is(Items.TOTEM_OF_UNDYING), "a throwing source does not break the refill");
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        check(!LumenTotemRefill.refill(p), "with only a throwing source left, refill returns false without throwing");
+        LumenTotemRefill.unregister(boom);
+
+        // 4e) shulker box slot positions and items beyond slot 27 survive taking a totem
+        java.util.List<ItemStack> wide = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) wide.add(ItemStack.EMPTY);
+        wide.set(3, new ItemStack(Items.TOTEM_OF_UNDYING));
+        wide.set(29, new ItemStack(Items.DIAMOND, 7));
+        ItemStack wbox = new ItemStack(Items.SHULKER_BOX);
+        wbox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(wide));
+        inv.setItem(13, wbox);
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        check(LumenTotemRefill.refill(p), "totem taken from an oversized box");
+        check(inBox(wbox, Items.DIAMOND) == 7, "items beyond slot 27 are not deleted from the box");
+        inv.setItem(13, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 
         // 5) extra sources (a backpack) are asked after the built-in ones
         p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

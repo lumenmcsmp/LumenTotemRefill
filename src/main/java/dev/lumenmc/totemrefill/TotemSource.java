@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Somewhere a player may carry spare totems. Other mods (a backpack, say) add theirs with {@link TotemRefill#register}. Sources are
+ * Somewhere a player may carry spare totems. Other mods (a backpack, say) add theirs with {@link LumenTotemRefill#register}. Sources are
  * asked in registration order, so the first one is used up first.
  */
 public interface TotemSource {
