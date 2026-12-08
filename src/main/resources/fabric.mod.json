@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "lumentotemrefill",
+  "version": "${version}",
+  "name": "LumenTotemRefill",
+  "description": "When a Totem of Undying is used, the next one is moved to your offhand automatically, from your inventory or from a shulker box you carry. Server-side only.\n\nReport issues to: https://github.com/lumenmcsmp/LumenTotemRefill/issues",
+  "authors": [
+    "LumenMC"
+  ],
+  "contact": {
+    "homepage": "https://github.com/lumenmcsmp/LumenTotemRefill",
+    "sources": "https://github.com/lumenmcsmp/LumenTotemRefill",
+    "issues": "https://github.com/lumenmcsmp/LumenTotemRefill/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.lumenmc.totemrefill.LumenTotemRefill"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3-",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "lumentotemrefill.mixins.json"
+  ],
+  "icon": "assets/lumentotemrefill/icon.png"
+}
